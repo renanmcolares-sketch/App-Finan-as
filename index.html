@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Controle de Gastos</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .safe-pb {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .nav-pb {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.18s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Mobile-First App Shell -->
+  <div class="w-full max-w-lg mx-auto min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 relative shadow-xl sm:border-x sm:border-slate-200/70 dark:sm:border-slate-800/70">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm font-extrabold text-sm">
+          $U
+        </div>
+        <div>
+          <h1 class="text-sm font-bold leading-tight tracking-tight">Controle de Gastos</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Consolidado em UYU</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btnTheme" title="Alternar tema" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg id="iconSun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="iconMoon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button id="btnOpenRates" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Cotações
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Area -->
+    <main class="flex-1 px-4 pt-4 safe-pb overflow-y-auto">
+
+      <!-- Interactive Month Selector -->
+      <div id="monthSelectorBar" class="mb-4 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-1.5 shadow-sm">
+        <button id="btnPrevMonth" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" aria-label="Mês anterior">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="text-center">
+          <span id="currentMonthLabel" class="text-sm font-bold capitalize tracking-tight text-slate-800 dark:text-slate-100">Dezembro 2026</span>
+          <p class="text-[10px] text-slate-400 font-medium">Valores convertidos em UYU</p>
+        </div>
+        <button id="btnNextMonth" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" aria-label="Próximo mês">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- TAB 1: RESUMO -->
+      <section id="tab-resumo" class="space-y-4 animate-fade-in">
+        <!-- Balance Hero Card -->
+        <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 text-white p-5 shadow-lg shadow-indigo-500/20">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-indigo-100 uppercase tracking-wider">Saldo do Mês</span>
+            <span id="saldoBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/15">Positivo</span>
+          </div>
+          <div id="resumoSaldo" class="text-3xl font-extrabold mt-1 tracking-tight">UYU 0</div>
+          <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-white/15">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-emerald-400/20 flex items-center justify-center text-emerald-300 shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] text-indigo-100">Entradas</p>
+                <p id="resumoEntradas" class="text-sm font-bold truncate">UYU 0</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-400/20 flex items-center justify-center text-rose-300 shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l6-6m-6 6l-6-6"/></svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] text-indigo-100">Saídas</p>
+                <p id="resumoSaidas" class="text-sm font-bold truncate">UYU 0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Entradas vs Saídas</h2>
+            <span class="text-[11px] text-slate-400 font-medium">UYU</span>
+          </div>
+          <div class="relative h-52 w-full">
+            <canvas id="chartResumo"></canvas>
+          </div>
+        </div>
+
+        <!-- Saídas por Categoria -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">Saídas por Categoria</h2>
+          <div id="listaCategorias" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LANÇAMENTOS -->
+      <section id="tab-lancamentos" class="hidden space-y-4 animate-fade-in">
+        <div class="space-y-2">
+          <!-- Filtro por Tipo: Todos / Entradas / Saídas -->
+          <div class="flex gap-2">
+            <button data-filter-tipo="Todos" class="filter-tipo-btn px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">Todos</button>
+            <button data-filter-tipo="Entrada" class="filter-tipo-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition">Entradas</button>
+            <button data-filter-tipo="Saída" class="filter-tipo-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition">Saídas</button>
+          </div>
+          <!-- Filtro por Natureza: Todos / Fixo / Extra -->
+          <div class="flex gap-2">
+            <button data-filter-nat="Todos" class="filter-nat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">Todos</button>
+            <button data-filter-nat="Fixo" class="filter-nat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition">Fixo</button>
+            <button data-filter-nat="Extra" class="filter-nat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition">Extra</button>
+          </div>
+        </div>
+
+        <div id="listaLancamentos" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 3: FIXOS -->
+      <section id="tab-fixos" class="hidden space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Gastos Fixos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Em UYU • Ordenados por vencimento</p>
+          </div>
+          <button id="btnOpenAddFixo" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1">
+            <span>+</span> Novo Fixo
+          </button>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Previsto para o mês</p>
+            <p id="fixosTotalMes" class="text-lg font-extrabold text-slate-900 dark:text-slate-100">UYU 0</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Pagos no mês</p>
+            <p id="fixosPagosCount" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">0 / 0</p>
+          </div>
+        </div>
+
+        <div id="listaFixos" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB 4: INVESTIMENTOS -->
+      <section id="tab-investimentos" class="hidden space-y-4 animate-fade-in">
+        <div class="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 shadow-lg shadow-emerald-500/20">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-100 uppercase tracking-wider">Patrimônio Investido</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/15">Consolidado</span>
+          </div>
+          <div id="invTotalUYU" class="text-3xl font-extrabold mt-1 tracking-tight">UYU 0</div>
+          <p class="text-[11px] text-emerald-100 mt-2">Atualização manual • Convertido pelas cotações atuais</p>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Meus Ativos</h2>
+          <button id="btnOpenAddInv" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1">
+            <span>+</span> Novo Ativo
+          </button>
+        </div>
+
+        <div id="listaInvestimentos" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- Floating Action Button (+) -->
+    <button id="fabAddLancamento" title="Novo Lançamento" class="fixed bottom-20 right-4 sm:right-[calc(50%-14.5rem)] z-40 w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-lg shadow-indigo-600/35 flex items-center justify-center transition">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+      </svg>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 nav-pb">
+      <div class="grid grid-cols-4 h-16">
+        <button data-tab="resumo" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+          <span class="text-[11px] font-semibold">Resumo</span>
+        </button>
+        <button data-tab="lancamentos" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+          <span class="text-[11px] font-semibold">Lançamentos</span>
+        </button>
+        <button data-tab="fixos" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+          <span class="text-[11px] font-semibold">Fixos</span>
+        </button>
+        <button data-tab="investimentos" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+          <span class="text-[11px] font-semibold">Investimentos</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL: LANÇAMENTO -->
+  <div id="modalLancamento" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalLancTitle" class="text-base font-bold">Novo Lançamento</h3>
+        <button data-close-modal="modalLancamento" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <form id="formLancamento" class="space-y-3.5">
+        <input type="hidden" id="lancId" />
+        <input type="hidden" id="lancFixedId" />
+
+        <!-- Validation Error Banner -->
+        <div id="lancError" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-300"></div>
+
+        <!-- Tipo -->
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
+          <label class="cursor-pointer">
+            <input type="radio" name="tipo" value="Saída" class="peer sr-only" checked />
+            <div class="text-center py-2 rounded-xl text-xs font-bold text-slate-500 peer-checked:bg-rose-600 peer-checked:text-white transition">Saída</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="tipo" value="Entrada" class="peer sr-only" />
+            <div class="text-center py-2 rounded-xl text-xs font-bold text-slate-500 peer-checked:bg-emerald-600 peer-checked:text-white transition">Entrada</div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Valor</label>
+            <input type="number" step="any" min="0.000001" id="lancValor" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Moeda</label>
+            <select id="lancMoeda" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="UYU">UYU</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="BRL">BRL</option>
+              <option value="BTC">BTC</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="lancPreviewUYU" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hidden"></p>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descrição</label>
+          <input type="text" id="lancDesc" required placeholder="Ex: Aluguel, Supermercado, Salário..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Categoria</label>
+            <select id="lancCategoria" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Data</label>
+            <input type="date" id="lancData" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Classification: ONLY Fixo and Extra -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="cursor-pointer">
+            <input type="radio" name="natureza" value="Fixo" class="peer sr-only" />
+            <div class="text-center py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-950/40 peer-checked:text-indigo-700 dark:peer-checked:text-indigo-300 transition">Fixo</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="natureza" value="Extra" class="peer sr-only" checked />
+            <div class="text-center py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 peer-checked:border-amber-500 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-950/40 peer-checked:text-amber-700 dark:peer-checked:text-amber-300 transition">Extra</div>
+          </label>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition mt-2">
+          Salvar Lançamento
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GASTO FIXO -->
+  <div id="modalFixo" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalFixoTitle" class="text-base font-bold">Novo Gasto Fixo (UYU)</h3>
+        <button data-close-modal="modalFixo" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <form id="formFixo" class="space-y-3.5">
+        <input type="hidden" id="fixoId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nome</label>
+          <input type="text" id="fixoNome" required placeholder="Ex: Aluguel, Internet, Água/Luz..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Valor em UYU</label>
+            <input type="number" step="any" min="1" id="fixoValor" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Dia de Vencimento</label>
+            <input type="number" min="1" max="31" id="fixoDia" required placeholder="10" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Categoria</label>
+            <select id="fixoCategoria" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Frequência</label>
+            <select id="fixoFrequencia" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Mensal">Mensal</option>
+              <option value="Bimestral">Bimestral</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition">
+          Salvar Gasto Fixo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INVESTIMENTO -->
+  <div id="modalInv" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalInvTitle" class="text-base font-bold">Novo Investimento</h3>
+        <button data-close-modal="modalInv" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <form id="formInv" class="space-y-3.5">
+        <input type="hidden" id="invId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nome do ativo</label>
+          <input type="text" id="invNome" required placeholder="Ex: ETF S&P 500, Reserva, Bitcoin..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Corretora / Banco</label>
+          <input type="text" id="invLocal" required placeholder="Ex: Itaú, Interactive Brokers..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Saldo atual</label>
+            <input type="number" step="any" min="0" id="invSaldo" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Moeda</label>
+            <select id="invMoeda" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="UYU">UYU</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="BRL">BRL</option>
+              <option value="BTC">BTC</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition">
+          Salvar Ativo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COTAÇÕES -->
+  <div id="modalRates" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold">Cotações & Backup</h3>
+        <button data-close-modal="modalRates" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Informe quanto vale <b>1 unidade</b> de cada moeda em Pesos Uruguaios (UYU).</p>
+      <form id="formRates" class="space-y-3">
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3.5 py-2.5">
+          <span class="text-sm font-bold">UYU (Base)</span>
+          <span class="text-sm font-semibold text-slate-500">1</span>
+        </div>
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3.5 py-2.5">
+          <span class="text-sm font-bold">1 USD</span>
+          <input type="number" step="any" min="0.01" id="rateUSD" required class="w-36 text-right px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3.5 py-2.5">
+          <span class="text-sm font-bold">1 EUR</span>
+          <input type="number" step="any" min="0.01" id="rateEUR" required class="w-36 text-right px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3.5 py-2.5">
+          <span class="text-sm font-bold">1 BRL</span>
+          <input type="number" step="any" min="0.01" id="rateBRL" required class="w-36 text-right px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 rounded-xl px-3.5 py-2.5">
+          <span class="text-sm font-bold">1 BTC</span>
+          <input type="number" step="any" min="1" id="rateBTC" required class="w-36 text-right px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition mt-2">
+          Salvar Cotações
+        </button>
+      </form>
+
+      <!-- Seção de Backup JSON (100% local / offline) -->
+      <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <h4 class="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">Backup Local (JSON)</h4>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3">Seus dados ficam salvos apenas neste aparelho. Exporte um arquivo JSON para guardar com segurança ou transferir para outro celular/PC.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="btnExportBackup" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Exportar JSON
+          </button>
+          <label for="inputImportBackup" class="cursor-pointer w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Importar JSON
+          </label>
+          <input id="inputImportBackup" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <p id="backupMsg" class="hidden mt-2 text-[11px] font-semibold text-center"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Salvo!
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'controle_gastos_uyu_v2';
+
+    const CATEGORIES = [
+      'Conta',
+      'Salário',
+      'Recebido',
+      'Investimento',
+      'Gasto',
+      'Viagem',
+      'Cartão de crédito',
+      'Outros'
+    ];
+
+    const CATEGORY_ICONS = {
+      'Conta': '📄',
+      'Salário': '💰',
+      'Recebido': '💵',
+      'Investimento': '📈',
+      'Gasto': '🛒',
+      'Viagem': '✈️',
+      'Cartão de crédito': '💳',
+      'Outros': '📦'
+    };
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      rates: {
+        UYU: 1,
+        USD: 43.5,
+        EUR: 45.8,
+        BRL: 7.2,
+        BTC: 4100000
+      },
+      lancamentos: [],
+      fixos: [],
+      investimentos: []
+    };
+
+    let state = loadState();
+    let selectedMonth = new Date().toISOString().slice(0, 7);
+    let filterTipo = 'Todos';
+    let filterNatureza = 'Todos';
+    let resumoChart = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch (err) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Erro ao salvar no navegador');
+      }
+    }
+
+    function uid() {
+      return 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function convertToUYU(valor, moeda) {
+      const rate = state.rates[moeda] || 1;
+      return Number(valor) * Number(rate);
+    }
+
+    function fmtUYU(val) {
+      return 'UYU ' + Math.round(Number(val)).toLocaleString('pt-BR');
+    }
+
+    function fmtOrig(val, moeda) {
+      if (moeda === 'BTC') {
+        return 'BTC ' + Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+      }
+      return moeda + ' ' + Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function monthLabel(ym) {
+      const parts = ym.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, 1);
+      return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    }
+
+    function shiftMonth(ym, delta) {
+      const parts = ym.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1 + delta, 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function monthDiff(ymA, ymB) {
+      const a = ymA.split('-').map(Number);
+      const b = ymB.split('-').map(Number);
+      return (b[0] - a[0]) * 12 + (b[1] - a[1]);
+    }
+
+    function isFixedDueInMonth(fixo, ym) {
+      if (fixo.frequencia !== 'Bimestral') return true;
+      const diff = monthDiff(fixo.criadoEm || ym, ym);
+      return diff >= 0 && diff % 2 === 0;
+    }
+
+    function isFixedPaidInMonth(fixoId, ym) {
+      return state.lancamentos.some(l => l.fixedId === fixoId && l.data && l.data.startsWith(ym));
+    }
+
+    function populateCategorySelects() {
+      const opts = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('lancCategoria').innerHTML = opts;
+      document.getElementById('fixoCategoria').innerHTML = opts;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('iconSun').classList.toggle('hidden', !isDark);
+      document.getElementById('iconMoon').classList.toggle('hidden', isDark);
+    }
+
+    // Navigation
+    function switchTab(tabName) {
+      ['resumo', 'lancamentos', 'fixos', 'investimentos'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('dark:text-indigo-400', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('dark:text-slate-400', !active);
+      });
+      document.getElementById('monthSelectorBar').classList.toggle('hidden', tabName === 'investimentos');
+      document.getElementById('fabAddLancamento').classList.toggle('hidden', tabName === 'fixos' || tabName === 'investimentos');
+    }
+
+    // Renderers
+    function renderAll() {
+      document.getElementById('currentMonthLabel').textContent = monthLabel(selectedMonth);
+      renderResumo();
+      renderLancamentos();
+      renderFixos();
+      renderInvestimentos();
+    }
+
+    function renderResumo() {
+      const items = state.lancamentos.filter(l => l.data && l.data.startsWith(selectedMonth));
+      let entradas = 0;
+      let saidas = 0;
+      const catMap = {};
+
+      items.forEach(l => {
+        const v = convertToUYU(l.valor, l.moeda);
+        if (l.tipo === 'Entrada') {
+          entradas += v;
+        } else {
+          saidas += v;
+          catMap[l.categoria] = (catMap[l.categoria] || 0) + v;
+        }
+      });
+
+      const saldo = entradas - saidas;
+      document.getElementById('resumoEntradas').textContent = fmtUYU(entradas);
+      document.getElementById('resumoSaidas').textContent = fmtUYU(saidas);
+      document.getElementById('resumoSaldo').textContent = fmtUYU(saldo);
+
+      const badge = document.getElementById('saldoBadge');
+      if (saldo >= 0) {
+        badge.textContent = 'Positivo';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-100';
+      } else {
+        badge.textContent = 'Negativo';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-400/30 text-rose-100';
+      }
+
+      // Chart
+      const ctx = document.getElementById('chartResumo').getContext('2d');
+      const isDark = state.theme === 'dark';
+      if (resumoChart) resumoChart.destroy();
+      resumoChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Entradas', 'Saídas'],
+          datasets: [{
+            data: [entradas, saidas],
+            backgroundColor: ['#10b981', '#f43f5e'],
+            borderRadius: 12,
+            barThickness: 54
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => fmtUYU(c.raw) } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)' },
+              ticks: {
+                color: isDark ? '#94a3b8' : '#64748b',
+                font: { size: 10 },
+                callback: v => v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: isDark ? '#94a3b8' : '#64748b', font: { size: 12, weight: 'bold' } }
+            }
+          }
+        }
+      });
+
+      const catEl = document.getElementById('listaCategorias');
+      const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        catEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Nenhuma saída registrada neste mês.</p>`;
+        return;
+      }
+
+      catEl.innerHTML = entries.map(([cat, val]) => {
+        const pct = saidas > 0 ? Math.round((val / saidas) * 100) : 0;
+        const barColor = cat === 'Viagem' ? 'bg-amber-500' : 'bg-indigo-500';
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700 dark:text-slate-200">${CATEGORY_ICONS[cat] || '📦'} ${cat}</span>
+              <span class="font-bold text-slate-800 dark:text-slate-100">${fmtUYU(val)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLancamentos() {
+      const container = document.getElementById('listaLancamentos');
+      const items = state.lancamentos
+        .filter(l => l.data && l.data.startsWith(selectedMonth))
+        .filter(l => filterTipo === 'Todos' || l.tipo === filterTipo)
+        .filter(l => filterNatureza === 'Todos' || l.natureza === filterNatureza)
+        .sort((a, b) => b.data.localeCompare(a.data));
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-dashed border-slate-300 dark:border-slate-700">
+            <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Nenhum lançamento encontrado</p>
+            <p class="text-xs text-slate-400 mt-1">Toque no botão + para adicionar.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(l => {
+        const isEntrada = l.tipo === 'Entrada';
+        const valUYU = convertToUYU(l.valor, l.moeda);
+        const dm = l.data.slice(8, 10) + '/' + l.data.slice(5, 7);
+        const colorCls = isEntrada ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+        const natCls = l.natureza === 'Fixo'
+          ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300'
+          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg shrink-0">
+                ${CATEGORY_ICONS[l.categoria] || '📦'}
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${l.descricao}</p>
+                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  <span class="text-[11px] text-slate-400">${dm} • ${l.categoria}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${natCls}">${l.natureza}</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0 flex items-center gap-2">
+              <div>
+                <p class="text-sm font-extrabold ${colorCls}">${isEntrada ? '+' : '-'} ${fmtUYU(valUYU)}</p>
+                ${l.moeda !== 'UYU' ? `<p class="text-[10px] text-slate-400 font-medium">${fmtOrig(l.valor, l.moeda)}</p>` : ''}
+              </div>
+              <button onclick="deleteLancamento('${l.id}')" title="Excluir" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFixos() {
+      const container = document.getElementById('listaFixos');
+      const items = [...state.fixos].sort((a, b) => a.dia - b.dia);
+      const dueItems = items.filter(f => isFixedDueInMonth(f, selectedMonth));
+      const totalMes = dueItems.reduce((s, f) => s + Number(f.valor), 0);
+      const pagosCount = dueItems.filter(f => isFixedPaidInMonth(f.id, selectedMonth)).length;
+
+      document.getElementById('fixosTotalMes').textContent = fmtUYU(totalMes);
+      document.getElementById('fixosPagosCount').textContent = `${pagosCount} / ${dueItems.length}`;
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Nenhum gasto fixo cadastrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map(f => {
+        const freq = f.frequencia || 'Mensal';
+        const isDue = isFixedDueInMonth(f, selectedMonth);
+        const isPaid = isFixedPaidInMonth(f.id, selectedMonth);
+
+        let badge = '';
+        if (isPaid) {
+          badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">Pago</span>`;
+        } else if (!isDue) {
+          badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Não vence este mês</span>`;
+        } else {
+          badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300">Não pago</span>`;
+        }
+
+        const borderCls = isPaid
+          ? 'border-emerald-200 dark:border-emerald-800/60'
+          : (!isDue ? 'border-slate-200/70 dark:border-slate-800' : 'border-rose-200/70 dark:border-rose-900/50');
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${borderCls} shadow-sm flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl ${isPaid ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'} flex flex-col items-center justify-center shrink-0">
+                <span class="text-[9px] font-bold uppercase leading-none">Dia</span>
+                <span class="text-sm font-extrabold leading-tight">${f.dia}</span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate ${isPaid ? 'line-through opacity-60' : ''}">${f.nome}</p>
+                  ${badge}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${f.categoria} • <span class="font-semibold text-indigo-500 dark:text-indigo-400">${freq}</span> • ${fmtUYU(f.valor)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${!isPaid ? `<button onclick="pagarFixo('${f.id}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">Pagar</button>` : ''}
+              <button onclick="editFixo('${f.id}')" title="Editar" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-500 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>
+              </button>
+              <button onclick="deleteFixo('${f.id}')" title="Excluir" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInvestimentos() {
+      const container = document.getElementById('listaInvestimentos');
+      let totalUYU = 0;
+      state.investimentos.forEach(i => totalUYU += convertToUYU(i.saldo, i.moeda));
+      document.getElementById('invTotalUYU').textContent = fmtUYU(totalUYU);
+
+      if (state.investimentos.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Nenhum ativo cadastrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.investimentos.map(i => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${i.nome}</p>
+            <p class="text-[11px] text-slate-400">${i.local} • <span class="font-semibold">${fmtOrig(i.saldo, i.moeda)}</span></p>
+            ${i.atualizadoEm ? `<p class="text-[10px] text-slate-400 mt-0.5">Atualizado em ${i.atualizadoEm.split('-').reverse().join('/')}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <p class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mr-1">${fmtUYU(convertToUYU(i.saldo, i.moeda))}</p>
+            <button onclick="editInv('${i.id}')" title="Editar saldo" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-600 dark:text-slate-300 hover:text-emerald-600 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>
+            </button>
+            <button onclick="deleteInv('${i.id}')" title="Excluir" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Global actions
+    window.deleteLancamento = function(id) {
+      state.lancamentos = state.lancamentos.filter(l => l.id !== id);
+      saveState();
+      renderAll();
+      showToast('Lançamento excluído');
+    };
+
+    window.pagarFixo = function(id) {
+      const f = state.fixos.find(x => x.id === id);
+      if (!f) return;
+      document.getElementById('modalLancTitle').textContent = 'Registrar Pagamento Fixo';
+      document.getElementById('formLancamento').reset();
+      document.getElementById('lancId').value = '';
+      document.getElementById('lancFixedId').value = f.id;
+      document.getElementById('lancError').classList.add('hidden');
+      document.querySelector('input[name="tipo"][value="Saída"]').checked = true;
+      document.querySelector('input[name="natureza"][value="Fixo"]').checked = true;
+      document.getElementById('lancValor').value = f.valor;
+      document.getElementById('lancMoeda').value = 'UYU';
+      document.getElementById('lancDesc').value = f.nome;
+      document.getElementById('lancCategoria').value = f.categoria;
+      document.getElementById('lancData').value = ''; // Obrigatório preencher manualmente
+      document.getElementById('lancPreviewUYU').classList.add('hidden');
+      openModal('modalLancamento');
+    };
+
+    window.editFixo = function(id) {
+      const f = state.fixos.find(x => x.id === id);
+      if (!f) return;
+      document.getElementById('modalFixoTitle').textContent = 'Editar Gasto Fixo';
+      document.getElementById('fixoId').value = f.id;
+      document.getElementById('fixoNome').value = f.nome;
+      document.getElementById('fixoValor').value = f.valor;
+      document.getElementById('fixoDia').value = f.dia;
+      document.getElementById('fixoCategoria').value = f.categoria;
+      document.getElementById('fixoFrequencia').value = f.frequencia || 'Mensal';
+      openModal('modalFixo');
+    };
+
+    window.deleteFixo = function(id) {
+      state.fixos = state.fixos.filter(f => f.id !== id);
+      saveState();
+      renderFixos();
+      showToast('Gasto fixo excluído');
+    };
+
+    window.editInv = function(id) {
+      const i = state.investimentos.find(x => x.id === id);
+      if (!i) return;
+      document.getElementById('modalInvTitle').textContent = 'Atualizar Investimento';
+      document.getElementById('invId').value = i.id;
+      document.getElementById('invNome').value = i.nome;
+      document.getElementById('invLocal').value = i.local;
+      document.getElementById('invSaldo').value = i.saldo;
+      document.getElementById('invMoeda').value = i.moeda;
+      openModal('modalInv');
+    };
+
+    window.deleteInv = function(id) {
+      state.investimentos = state.investimentos.filter(i => i.id !== id);
+      saveState();
+      renderInvestimentos();
+      showToast('Ativo excluído');
+    };
+
+    // Event Listeners
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      renderResumo();
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      selectedMonth = shiftMonth(selectedMonth, -1);
+      renderAll();
+    });
+
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      selectedMonth = shiftMonth(selectedMonth, 1);
+      renderAll();
+    });
+
+    document.querySelectorAll('.filter-tipo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterTipo = btn.dataset.filterTipo;
+        document.querySelectorAll('.filter-tipo-btn').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'filter-tipo-btn px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+            : 'filter-tipo-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition';
+        });
+        renderLancamentos();
+      });
+    });
+
+    document.querySelectorAll('.filter-nat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterNatureza = btn.dataset.filterNat;
+        document.querySelectorAll('.filter-nat-btn').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'filter-nat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
+            : 'filter-nat-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition';
+        });
+        renderLancamentos();
+      });
+    });
+
+    document.getElementById('fabAddLancamento').addEventListener('click', () => {
+      document.getElementById('modalLancTitle').textContent = 'Novo Lançamento';
+      document.getElementById('formLancamento').reset();
+      document.getElementById('lancId').value = '';
+      document.getElementById('lancFixedId').value = '';
+      document.getElementById('lancError').classList.add('hidden');
+      document.getElementById('lancData').value = `${selectedMonth}-25`;
+      document.getElementById('lancPreviewUYU').classList.add('hidden');
+      openModal('modalLancamento');
+    });
+
+    function updateLancPreview() {
+      const val = parseFloat(document.getElementById('lancValor').value);
+      const moeda = document.getElementById('lancMoeda').value;
+      const el = document.getElementById('lancPreviewUYU');
+      if (moeda !== 'UYU' && val > 0) {
+        el.textContent = `≈ ${fmtUYU(convertToUYU(val, moeda))} na cotação atual`;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+    document.getElementById('lancValor').addEventListener('input', updateLancPreview);
+    document.getElementById('lancMoeda').addEventListener('change', updateLancPreview);
+
+    document.getElementById('formLancamento').addEventListener('submit', e => {
+      e.preventDefault();
+      const errEl = document.getElementById('lancError');
+      errEl.classList.add('hidden');
+
+      const fixedId = document.getElementById('lancFixedId').value;
+      const data = document.getElementById('lancData').value;
+      const tipo = document.querySelector('input[name="tipo"]:checked').value;
+      const natureza = document.querySelector('input[name="natureza"]:checked').value;
+
+      if (!data) {
+        errEl.textContent = 'Por favor, preencha a data manualmente.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Previous period validation rule for Fixed Expenses
+      if (fixedId) {
+        const f = state.fixos.find(x => x.id === fixedId);
+        if (f) {
+          const ym = data.slice(0, 7);
+          const step = f.frequencia === 'Bimestral' ? -2 : -1;
+          const prevPeriod = shiftMonth(ym, step);
+          const created = f.criadoEm || ym;
+
+          if (monthDiff(created, prevPeriod) >= 0 && !isFixedPaidInMonth(f.id, prevPeriod)) {
+            errEl.textContent = `Bloqueado: o período anterior (${prevPeriod}) deste gasto ${f.frequencia.toLowerCase()} ainda está pendente. Registre ${prevPeriod} primeiro.`;
+            errEl.classList.remove('hidden');
+            return;
+          }
+        }
+      }
+
+      state.lancamentos.push({
+        id: uid(),
+        tipo,
+        natureza,
+        data,
+        valor: parseFloat(document.getElementById('lancValor').value),
+        moeda: document.getElementById('lancMoeda').value,
+        descricao: document.getElementById('lancDesc').value.trim(),
+        categoria: document.getElementById('lancCategoria').value,
+        ...(fixedId ? { fixedId } : {})
+      });
+
+      selectedMonth = data.slice(0, 7);
+      saveState();
+      closeModal('modalLancamento');
+      renderAll();
+      showToast('Lançamento salvo!');
+    });
+
+    document.getElementById('btnOpenAddFixo').addEventListener('click', () => {
+      document.getElementById('modalFixoTitle').textContent = 'Novo Gasto Fixo (UYU)';
+      document.getElementById('formFixo').reset();
+      document.getElementById('fixoId').value = '';
+      document.getElementById('fixoFrequencia').value = 'Mensal';
+      openModal('modalFixo');
+    });
+
+    document.getElementById('formFixo').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('fixoId').value;
+      const payload = {
+        nome: document.getElementById('fixoNome').value.trim(),
+        valor: parseFloat(document.getElementById('fixoValor').value),
+        dia: parseInt(document.getElementById('fixoDia').value, 10),
+        categoria: document.getElementById('fixoCategoria').value,
+        frequencia: document.getElementById('fixoFrequencia').value
+      };
+
+      if (id) {
+        const idx = state.fixos.findIndex(x => x.id === id);
+        if (idx !== -1) state.fixos[idx] = { ...state.fixos[idx], ...payload };
+        showToast('Gasto fixo atualizado!');
+      } else {
+        state.fixos.push({ id: uid(), ...payload, criadoEm: selectedMonth });
+        showToast('Gasto fixo criado!');
+      }
+
+      saveState();
+      closeModal('modalFixo');
+      renderFixos();
+    });
+
+    document.getElementById('btnOpenAddInv').addEventListener('click', () => {
+      document.getElementById('modalInvTitle').textContent = 'Novo Investimento';
+      document.getElementById('formInv').reset();
+      document.getElementById('invId').value = '';
+      openModal('modalInv');
+    });
+
+    document.getElementById('formInv').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('invId').value;
+      const today = new Date().toISOString().slice(0, 10);
+      const payload = {
+        nome: document.getElementById('invNome').value.trim(),
+        local: document.getElementById('invLocal').value.trim(),
+        saldo: parseFloat(document.getElementById('invSaldo').value),
+        moeda: document.getElementById('invMoeda').value,
+        atualizadoEm: today
+      };
+
+      if (id) {
+        const idx = state.investimentos.findIndex(x => x.id === id);
+        if (idx !== -1) state.investimentos[idx] = { ...state.investimentos[idx], ...payload };
+        showToast('Saldo atualizado!');
+      } else {
+        state.investimentos.push({ id: uid(), ...payload });
+        showToast('Ativo adicionado!');
+      }
+
+      saveState();
+      closeModal('modalInv');
+      renderInvestimentos();
+    });
+
+    document.getElementById('btnOpenRates').addEventListener('click', () => {
+      document.getElementById('rateUSD').value = state.rates.USD;
+      document.getElementById('rateEUR').value = state.rates.EUR;
+      document.getElementById('rateBRL').value = state.rates.BRL;
+      document.getElementById('rateBTC').value = state.rates.BTC;
+      document.getElementById('backupMsg').classList.add('hidden');
+      openModal('modalRates');
+    });
+
+    document.getElementById('formRates').addEventListener('submit', e => {
+      e.preventDefault();
+      state.rates.USD = parseFloat(document.getElementById('rateUSD').value) || 43.5;
+      state.rates.EUR = parseFloat(document.getElementById('rateEUR').value) || 45.8;
+      state.rates.BRL = parseFloat(document.getElementById('rateBRL').value) || 7.2;
+      state.rates.BTC = parseFloat(document.getElementById('rateBTC').value) || 4100000;
+      saveState();
+      closeModal('modalRates');
+      renderAll();
+      showToast('Cotações atualizadas!');
+    });
+
+    // Exportar Backup JSON
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const backupData = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        rates: state.rates,
+        transactions: state.lancamentos,
+        fixedExpenses: state.fixos,
+        investments: state.investimentos
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `backup-financas-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!');
+    });
+
+    // Importar Backup JSON
+    document.getElementById('inputImportBackup').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      const msgEl = document.getElementById('backupMsg');
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const data = JSON.parse(event.target.result);
+          const txs = data.transactions ?? data.lancamentos;
+          const fxs = data.fixedExpenses ?? data.fixos;
+          const invs = data.investments ?? data.investimentos;
+
+          if (!Array.isArray(txs) || !Array.isArray(fxs)) {
+            msgEl.textContent = 'Arquivo inválido. Selecione um backup JSON gerado por este app.';
+            msgEl.className = 'mt-2 text-[11px] font-semibold text-center text-rose-600 dark:text-rose-400';
+            msgEl.classList.remove('hidden');
+            return;
+          }
+
+          if (data.rates && typeof data.rates === 'object') {
+            state.rates = { ...state.rates, ...data.rates };
+          }
+          state.lancamentos = txs;
+          state.fixos = fxs;
+          if (Array.isArray(invs)) {
+            state.investimentos = invs;
+          }
+
+          saveState();
+          renderAll();
+          closeModal('modalRates');
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          msgEl.textContent = 'Erro ao ler o arquivo JSON. Verifique se não está corrompido.';
+          msgEl.className = 'mt-2 text-[11px] font-semibold text-center text-rose-600 dark:text-rose-400';
+          msgEl.classList.remove('hidden');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Close modal buttons
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    // Init
+    populateCategorySelects();
+    applyTheme();
+    renderAll();
+  </script>
+</body>
+</html>
